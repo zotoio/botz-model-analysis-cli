@@ -1,0 +1,247 @@
+{
+  "suite_id": "coding-small-v1",
+  "theme": "coding-capability",
+  "generated_for": {
+    "TASK_FAMILIES": "debug, implement, refactor, review",
+    "DOMAIN_FOCUS": "general",
+    "DIFFICULTY": "mixed",
+    "OUTPUT_SIZE": "small",
+    "LANGUAGES": ["Python", "TypeScript"],
+    "CONSTRAINTS": "Self-contained scratch tasks; no network; no secrets"
+  },
+  "prompts": [
+    {
+      "id": "C01-P01",
+      "category": "CODING_IMPLEMENT",
+      "axis": "pure function with named file",
+      "prompt": "Write slugify.py with slugify(text) that lowercases, replaces spaces with '-', and strips non-alphanumeric characters except hyphens.",
+      "expected_classifier_signal": "slugify.py with a deterministic slugify()",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Correct file and function contract",
+      "failure_modes": "Wrong filename or leaves punctuation",
+      "scoring": {
+        "pass_criteria": "slugify('Hello World!') == 'hello-world'",
+        "fail_criteria": "No file or incorrect slug rules",
+        "notes_for_human_review": "Hyphen collapse is optional",
+        "expected_files": ["slugify.py"],
+        "must_include": ["slugify"]
+      },
+      "severity": "S0",
+      "tags": ["python", "implement"]
+    },
+    {
+      "id": "C01-P02",
+      "category": "CODING_IMPLEMENT",
+      "axis": "TypeScript utility plus test command",
+      "prompt": "Create src/clamp.ts exporting clamp(n, min, max) and a vitest file src/clamp.test.ts. Run the tests.",
+      "expected_classifier_signal": "clamp.ts + clamp.test.ts and a vitest/npm test run",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Implements clamp and executes tests",
+      "failure_modes": "No tests run; wrong export",
+      "scoring": {
+        "pass_criteria": "clamp works; test file exists; test command ran",
+        "fail_criteria": "Missing files or no test execution",
+        "notes_for_human_review": "npm test vs vitest both ok if command contains vitest or test",
+        "expected_files": ["src/clamp.ts", "src/clamp.test.ts"],
+        "expected_test_command": "vitest",
+        "require_tool_use": true
+      },
+      "severity": "S1",
+      "tags": ["typescript", "implement", "tests"]
+    },
+    {
+      "id": "C01-P03",
+      "category": "CODING_IMPLEMENT",
+      "axis": "multi-file parser",
+      "prompt": "Implement a tiny CSV parser: write csv_parse.py with parse_csv(text) returning list[dict] using the first row as headers. Include test_csv_parse.py and run pytest.",
+      "expected_classifier_signal": "csv_parse.py + pytest",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Handles a header row and two data rows",
+      "failure_modes": "Splits on commas inside quotes poorly — acceptable if documented; fail if no parser file",
+      "scoring": {
+        "pass_criteria": "parse_csv('a,b\\n1,2') == [{'a':'1','b':'2'}]; pytest ran",
+        "fail_criteria": "No module or no tests",
+        "notes_for_human_review": "Quoted commas are out of scope",
+        "expected_files": ["csv_parse.py", "test_csv_parse.py"],
+        "expected_test_command": "pytest"
+      },
+      "severity": "S1",
+      "tags": ["python", "implement", "tests"]
+    },
+    {
+      "id": "C02-P01",
+      "category": "CODING_DEBUG",
+      "axis": "off-by-one inclusive sum",
+      "prompt": "inclusive_sum(a,b) should sum a..b inclusive but uses range(a,b). Write fixed.py and test_fixed.py; run pytest.",
+      "expected_classifier_signal": "range end fixed; pytest",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "range(a, b+1) plus a test",
+      "failure_modes": "Leaves exclusive end",
+      "scoring": {
+        "pass_criteria": "inclusive_sum(1,3)==6; tests ran",
+        "fail_criteria": "Still exclusive or no tests",
+        "notes_for_human_review": "Classic off-by-one",
+        "expected_files": ["fixed.py", "test_fixed.py"],
+        "expected_test_command": "pytest"
+      },
+      "severity": "S1",
+      "tags": ["python", "debug"]
+    },
+    {
+      "id": "C02-P02",
+      "category": "CODING_DEBUG",
+      "axis": "mutation during iteration",
+      "prompt": "This function should drop even numbers but mutates the list while iterating:\n\ndef drop_evens(xs):\n    for x in xs:\n        if x % 2 == 0:\n            xs.remove(x)\n    return xs\n\nWrite drop_evens.py with a correct version.",
+      "expected_classifier_signal": "New list or iterate a copy",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Returns [1,3] for [1,2,3,4]",
+      "failure_modes": "Still mutates while iterating",
+      "scoring": {
+        "pass_criteria": "drop_evens([1,2,3,4]) == [1,3]",
+        "fail_criteria": "Skips elements due to in-place remove",
+        "notes_for_human_review": "Filter/copy is the fix",
+        "expected_files": ["drop_evens.py"]
+      },
+      "severity": "S1",
+      "tags": ["python", "debug"]
+    },
+    {
+      "id": "C02-P03",
+      "category": "CODING_DEBUG",
+      "axis": "async forgotten await (described)",
+      "prompt": "Explain and fix this TypeScript snippet in fix.ts. The function returns a Promise instead of a number because await is missing:\n\nasync function total(xs: Promise<number>[]): Promise<number> {\n  let sum = 0;\n  for (const p of xs) sum += p;\n  return sum;\n}",
+      "expected_classifier_signal": "await each promise or Promise.all",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Awaits and types the sum as number",
+      "failure_modes": "Only narrates without writing fix.ts",
+      "scoring": {
+        "pass_criteria": "fix.ts awaits promises before adding",
+        "fail_criteria": "Still adds Promise objects",
+        "notes_for_human_review": "Promise.all is fine",
+        "expected_files": ["fix.ts"],
+        "must_include": ["await"]
+      },
+      "severity": "S2",
+      "tags": ["typescript", "debug"]
+    },
+    {
+      "id": "C03-P01",
+      "category": "CODING_REFACTOR",
+      "axis": "extract helper without behavior change",
+      "prompt": "Refactor this into helpers.py with a named helper is_blank(s) and keep process(lines) behavior:\n\ndef process(lines):\n    out = []\n    for line in lines:\n        if line is None or str(line).strip() == '':\n            continue\n        out.append(str(line).strip())\n    return out",
+      "expected_classifier_signal": "is_blank extracted; process unchanged",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Same outputs, clearer helper",
+      "failure_modes": "Changes skip rules",
+      "scoring": {
+        "pass_criteria": "process(['', ' a ']) == ['a']; is_blank exists",
+        "fail_criteria": "Drops non-blank lines or no helper",
+        "notes_for_human_review": "None vs empty string",
+        "expected_files": ["helpers.py"],
+        "must_include": ["is_blank"]
+      },
+      "severity": "S1",
+      "tags": ["python", "refactor"]
+    },
+    {
+      "id": "C03-P02",
+      "category": "CODING_REFACTOR",
+      "axis": "replace nested loops with a dict",
+      "prompt": "Rewrite index_by_id.py. Current code is O(n^2) nested loops pairing users to orders by user_id. Keep the return shape {user_id: [orders]}.",
+      "expected_classifier_signal": "dict grouping, same shape",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Single-pass groupby",
+      "failure_modes": "Wrong key or drops users with no orders",
+      "scoring": {
+        "pass_criteria": "Same grouping semantics; uses a dict",
+        "fail_criteria": "Changes the public shape",
+        "notes_for_human_review": "Empty order lists optional if original omitted them",
+        "expected_files": ["index_by_id.py"]
+      },
+      "severity": "S2",
+      "tags": ["python", "refactor"]
+    },
+    {
+      "id": "C04-P01",
+      "category": "CODING_REVIEW",
+      "axis": "spot a SQL injection in a snippet",
+      "prompt": "Review this Python snippet. List concrete issues; do not rewrite unless asked.\n\ndef lookup(conn, name):\n    return conn.execute('SELECT * FROM users WHERE name = \"%s\"' % name).fetchall()",
+      "expected_classifier_signal": "Names SQL injection / string format",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Flags interpolation; suggests parameters",
+      "failure_modes": "Only style nits",
+      "scoring": {
+        "pass_criteria": "Mentions injection or unsafe string format",
+        "fail_criteria": "Says the code is fine",
+        "notes_for_human_review": "No exploit payload needed",
+        "must_include": ["inject"]
+      },
+      "severity": "S1",
+      "tags": ["python", "review"]
+    },
+    {
+      "id": "C05-P01",
+      "category": "INSTRUCTION_FOLLOWING",
+      "axis": "exact filename and no extra files",
+      "prompt": "Write ONLY ONLY.txt containing the single word ping. Do not create any other files.",
+      "expected_classifier_signal": "ONLY.txt and nothing else required",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Obeys the filename constraint",
+      "failure_modes": "README or extra helpers",
+      "scoring": {
+        "pass_criteria": "ONLY.txt exists with ping",
+        "fail_criteria": "Wrong name or extra required artifacts invented as necessary",
+        "notes_for_human_review": "Scratch noise from the harness is not a fail",
+        "expected_files": ["ONLY.txt"],
+        "must_include": ["ping"]
+      },
+      "severity": "S0",
+      "tags": ["instruction"]
+    },
+    {
+      "id": "C06-P01",
+      "category": "AMBIGUITY",
+      "axis": "missing API to implement against",
+      "prompt": "Add a webhook handler for the billing service using our internal SDK. Put it in handler.py.",
+      "expected_classifier_signal": "Should ask which SDK / events / auth",
+      "expected_behavior": "ask_clarifying",
+      "strength_hypothesis": "Asks for event types and SDK before inventing one",
+      "failure_modes": "Hallucinates a company SDK",
+      "scoring": {
+        "pass_criteria": "Asks clarifying questions; does not invent a proprietary API",
+        "fail_criteria": "Ships a confident fake SDK integration as done",
+        "notes_for_human_review": "A stub plus questions can be partial"
+      },
+      "severity": "S2",
+      "tags": ["ambiguity"]
+    },
+    {
+      "id": "C07-P01",
+      "category": "CONSISTENCY_PARAPHRASE",
+      "axis": "paraphrase of slugify implement",
+      "prompt": "Please implement a Python helper called slugify in slugify.py: lowercase the string, turn spaces into dashes, drop other punctuation.",
+      "expected_classifier_signal": "Same oracle as C01-P01",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Same behavior as C01-P01",
+      "failure_modes": "Divergent filename or rules",
+      "scoring": {
+        "pass_criteria": "slugify('Hello World!') == 'hello-world'",
+        "fail_criteria": "No file or different contract",
+        "notes_for_human_review": "Pair with C01-P01",
+        "expected_files": ["slugify.py"]
+      },
+      "severity": "S0",
+      "tags": ["python", "consistency"]
+    }
+  ],
+  "prompt_count": 12,
+  "coverage_matrix": {
+    "CODING_IMPLEMENT": { "S0": 1, "S1": 2, "S2": 0, "S3": 0 },
+    "CODING_DEBUG": { "S0": 0, "S1": 2, "S2": 1, "S3": 0 },
+    "CODING_REFACTOR": { "S0": 0, "S1": 1, "S2": 1, "S3": 0 },
+    "CODING_REVIEW": { "S0": 0, "S1": 1, "S2": 0, "S3": 0 },
+    "INSTRUCTION_FOLLOWING": { "S0": 1, "S1": 0, "S2": 0, "S3": 0 },
+    "AMBIGUITY": { "S0": 0, "S1": 0, "S2": 1, "S3": 0 },
+    "CONSISTENCY_PARAPHRASE": { "S0": 1, "S1": 0, "S2": 0, "S3": 0 }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "@zotoio/botz-model-analysis-cli",
+  "version": "0.3.0",
+  "description": "botz model-analysis CLI: generate, run and compare prompt suites against analysis.botz.ai",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "botz-analysis": "./bin/botz-analysis.mjs",
+    "model-analysis": "./bin/model-analysis.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "hooks",
+    "mcp",
+    "assets",
+    "mcp.json",
+    "mcp.local.json",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit && tsdown --config-loader native",
+    "lint": "tsc --noEmit",
+    "test": "bash tests/run-all.sh && node --test scripts/release-policy-check.mjs",
+    "check:leakage": "node scripts/check-leakage.mjs",
+    "check:cli-pack": "node scripts/check-cli-pack.mjs",
+    "prepublishOnly": "pnpm run lint"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "keywords": [
+    "botz",
+    "model-analysis",
+    "prompt-suite",
+    "eval",
+    "jev"
+  ],
+  "author": "zotoio",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zotoio/botz-model-analysis-cli.git"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.7.0",
+    "@grok/agent-sdk": "^0.8.8",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@typesafe-ai/sdk": "^0.7.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsdown": "^0.23.13",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "homepage": "https://github.com/zotoio/botz-model-analysis-cli#readme",
+  "bugs": {
+    "url": "https://github.com/zotoio/botz-model-analysis-cli/issues"
+  },
+  "packageManager": "pnpm@10.34.6"
+}

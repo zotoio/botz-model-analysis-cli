@@ -1,0 +1,11 @@
+{
+  "by_subagent_id": {},
+  "by_conversation_id": {},
+  "subagent_conversations": {},
+  "parent_conversation_ids": {},
+  "pending_prompt_ids": [],
+  "dispatch_by_prompt_hash": {},
+  "scratch_by_prompt_id": {},
+  "scratch_by_conversation_id": {},
+  "run_dir_by_prompt_id": {}
+}

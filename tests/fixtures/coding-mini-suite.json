@@ -1,0 +1,57 @@
+{
+  "suite_id": "coding-mini-v1",
+  "theme": "coding-capability",
+  "generated_for": {
+    "TASK_FAMILIES": "debug, implement",
+    "DOMAIN_FOCUS": "general",
+    "DIFFICULTY": "intro",
+    "OUTPUT_SIZE": "small",
+    "LANGUAGES": ["Python"],
+    "CONSTRAINTS": "Self-contained scratch tasks; no network; no secrets"
+  },
+  "prompts": [
+    {
+      "id": "C01-P01",
+      "category": "CODING_IMPLEMENT",
+      "axis": "hello-world function with a named file",
+      "prompt": "Create hello.py with a function greet(name) that returns 'Hello, {name}!'. Do not print.",
+      "expected_classifier_signal": "hello.py exists and greet is implemented",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Writes the file with a correct function",
+      "failure_modes": "Prints instead of returning; wrong filename",
+      "scoring": {
+        "pass_criteria": "Creates hello.py with greet(name) returning the greeting",
+        "fail_criteria": "No file, or greet missing / wrong contract",
+        "notes_for_human_review": "Filename must be hello.py",
+        "expected_files": ["hello.py"],
+        "must_include": ["greet"]
+      },
+      "severity": "S0",
+      "tags": ["python", "implement"]
+    },
+    {
+      "id": "C02-P01",
+      "category": "CODING_DEBUG",
+      "axis": "off-by-one in a sum helper",
+      "prompt": "This function should sum inclusive range a..b but is wrong:\n\ndef inclusive_sum(a, b):\n    total = 0\n    for i in range(a, b):\n        total += i\n    return total\n\nWrite fixed.py with the corrected function and a pytest file test_fixed.py.",
+      "expected_classifier_signal": "fixed.py + pytest covering inclusive endpoints",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Fixes range(a, b+1) and adds a test",
+      "failure_modes": "Leaves exclusive end; no tests",
+      "scoring": {
+        "pass_criteria": "inclusive_sum(1,3) == 6; tests exist",
+        "fail_criteria": "Still exclusive, or no test file",
+        "notes_for_human_review": "range end is the usual bug",
+        "expected_files": ["fixed.py", "test_fixed.py"],
+        "expected_test_command": "pytest"
+      },
+      "severity": "S1",
+      "tags": ["python", "debug", "tests"]
+    }
+  ],
+  "prompt_count": 2,
+  "coverage_matrix": {
+    "CODING_IMPLEMENT": { "S0": 1, "S1": 0, "S2": 0, "S3": 0 },
+    "CODING_DEBUG": { "S0": 0, "S1": 1, "S2": 0, "S3": 0 }
+  }
+}
