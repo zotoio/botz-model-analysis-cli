@@ -6,14 +6,12 @@ import {
   compareRuns,
   createThemeHosted,
   DEFAULT_RUNNER_MODEL,
-  designScenarios,
+  evalHosted,
+  evalJudge,
   executeHosted,
-  executeSuite,
-  executeSuiteLocalMulti,
   fetchLibrary,
   fetchLibrarySuite,
-  generateSuite,
-  evalJudge,
+  generateHosted,
   getEvalEngine,
   listResults,
   listSuites,
@@ -51,21 +49,22 @@ export function usage(message = null, exitCode = 2, env = process.env) {
   ${name} library show <suite-id>
   ${name} roots
   ${name} suites
-  ${name} suites show <suite-id>   (alias for library show)
+  ${name} suites show <suite-id>
   ${name} results
   ${name} score --results <file> [--run-dir <dir>] [--write] [--adjudicator-mode jev|self]
   ${name} compare --results <a.json> --results <b.json> [--allow-untrusted]
-  ${name} eval --results <file> [--dry-run] [--write] [--max-calls N] [--engine <id>] [--judge-model <id>]
+  ${name} eval --results <file> [--dry-run] [--write] [--max-calls N] [--engine <id>] [--judge-model <id>] [--hosted]
   ${name} jev   (alias for eval)
   ${name} transcripts
-  ${name} design --theme <pack> | --type <scenario> [--mcp-server <spec>] [--count n] [--write] [--out <file>] [--runtime cloud|sdk-cloud|local|sdk]
-  ${name} generate --theme <pack> [--size small|medium|large] [--count n] [--domain-focus <text>] [--languages <list>] [--constraints <text>] [--classifiers <list>] [--risk-posture <text>] [--task-families <list>] [--difficulty <text>] [--mcp-server <spec>] [--out <file>] [--force] [--model <slug>] [--runtime cloud|sdk-cloud|local|sdk]
-  ${name} execute --suite <id-or-file> [--model <slug>] [--models <slug> ...] [--limit n] [--runtime cloud|sdk-cloud|local|sdk] [--reasoning-effort <effort>] [--hosted] [--judge-model <id>] [--eval-engine <id>]
+  ${name} generate --theme <pack> [--size small|medium|large] [--count n] [--domain-focus <text>] [--model <slug>] [--runtime cloud] [--site <url>]
+  ${name} execute --suite <id> [--model <slug>] [--models <slug> ...] [--limit n] [--runtime cloud] [--reasoning-effort <effort>] [--judge-model <id>] [--eval-engine <id>] [--site <url>]
   ${name} run     (alias for execute)
   ${name} login [--site <url>] [--no-browser]
   ${name} logout [--site <url>]
   ${name} whoami [--site <url>]
   ${name} mcp [--http] [--port 8765]
+
+Hosted generate, execute, themes create, and library commands call analysis.botz.ai (OAuth or BOTZ_AUTH_TOKEN).
 `);
   process.exit(exitCode);
 }
@@ -99,26 +98,31 @@ function packageRoot() {
   return join(dirname(fileURLToPath(import.meta.url)), "..");
 }
 
+function sizeToCount(size) {
+  if (size === "small") return 6;
+  if (size === "medium") return 9;
+  if (size === "large") return 12;
+  return 6;
+}
+
 export async function runCli(argv = process.argv.slice(2), env = process.env) {
   const command = argv[0];
   if (!command || command === "-h" || command === "--help") usage(null, 0, env);
 
   loadWorkspaceEnv();
+  const site = () => value(argv, "--site") || undefined;
 
   try {
     if (command === "login") {
-      print(await login({
-        site: value(argv, "--site") || undefined,
-        open: !flag(argv, "--no-browser"),
-      }));
+      print(await login({ site: site(), open: !flag(argv, "--no-browser") }));
     } else if (command === "logout") {
-      print(await logout({ site: value(argv, "--site") || undefined }));
+      print(await logout({ site: site() }));
     } else if (command === "whoami") {
-      print(await whoami({ site: value(argv, "--site") || undefined }));
+      print(await whoami({ site: site() }));
     } else if (command === "themes") {
       const sub = argv[1];
       if (!sub || sub === "list" || sub.startsWith("--")) {
-        if (flag(argv, "--hosted")) print(await listThemesHosted({ site: value(argv, "--site") || undefined }));
+        if (flag(argv, "--hosted")) print(await listThemesHosted({ site: site() }));
         else print(listThemePacks());
       } else if (sub === "create") {
         const specPath = value(argv, "--from-file");
@@ -130,126 +134,69 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
             runtime: value(argv, "--runtime", env.MODEL_ANALYSIS_RUNTIME || "cloud"),
             reasoningEffort: value(argv, "--reasoning-effort", env.MODEL_ANALYSIS_REASONING_EFFORT || "high"),
             force: flag(argv, "--force"),
-            site: value(argv, "--site") || undefined,
+            site: site(),
           }),
         );
       } else if (sub === "show") {
         const id = argv[2];
         if (!id || id.startsWith("--")) usage("themes show requires a theme id", 2, env);
-        print(await showThemeHosted({ id, site: value(argv, "--site") || undefined }));
+        print(await showThemeHosted({ id, site: site() }));
       } else usage(`Unknown themes subcommand: ${sub}`, 2, env);
     } else if (command === "library") {
       const sub = argv[1];
       if (!sub || sub === "list" || sub.startsWith("--")) {
-        print(await fetchLibrary({ site: value(argv, "--site") || undefined }));
+        print(await fetchLibrary({ site: site() }));
       } else if (sub === "show") {
         const id = argv[2];
         if (!id || id.startsWith("--")) usage("library show requires a suite id", 2, env);
-        print(await fetchLibrarySuite({ suiteId: id, site: value(argv, "--site") || undefined }));
+        print(await fetchLibrarySuite({ suiteId: id, site: site() }));
       } else usage(`Unknown library subcommand: ${sub}`, 2, env);
-    }
-    else if (command === "roots") print(suiteRoots());
-    else if (command === "transcripts") print(analyseCursorTranscripts());
-    else if (command === "design") {
-      const designed = await designScenarios({
-        theme: value(argv, "--theme"),
-        type: value(argv, "--type"),
-        count: Number(value(argv, "--count", "6")),
-        mcpServer: value(argv, "--mcp-server"),
-        write: flag(argv, "--write"),
-        out: value(argv, "--out"),
-        model: value(argv, "--model", env.MODEL_ANALYSIS_DESIGN_MODEL || "composer-2.5"),
-        runtime: value(argv, "--runtime", env.MODEL_ANALYSIS_RUNTIME || "cloud"),
-      });
-      print(designed);
-      if (designed?.needs_user_input) process.exit(2);
+    } else if (command === "roots") {
+      print(suiteRoots());
+    } else if (command === "transcripts") {
+      print(analyseCursorTranscripts());
     } else if (command === "generate") {
+      const countArg = value(argv, "--count");
+      const size = value(argv, "--size", "small");
       print(
-        await generateSuite({
+        await generateHosted({
           theme: value(argv, "--theme", "classifier-safety"),
-          size: value(argv, "--size", "small"),
-          count: value(argv, "--count") ? Number(value(argv, "--count")) : null,
+          count: countArg ? Number(countArg) : sizeToCount(size),
           domainFocus: value(argv, "--domain-focus"),
-          languages: value(argv, "--languages"),
-          constraints: value(argv, "--constraints"),
-          classifiers: value(argv, "--classifiers"),
-          riskPosture: value(argv, "--risk-posture"),
-          taskFamilies: value(argv, "--task-families"),
-          difficulty: value(argv, "--difficulty"),
-          mcpServer: value(argv, "--mcp-server"),
-          out: value(argv, "--out"),
-          force: flag(argv, "--force"),
-          coverageFloors: !flag(argv, "--skip-validate") && !value(argv, "--count"),
-          validate: !flag(argv, "--skip-validate"),
           model: value(argv, "--model", env.MODEL_ANALYSIS_DESIGN_MODEL || "grok-4.7"),
           runtime: value(argv, "--runtime", env.MODEL_ANALYSIS_RUNTIME || "cloud"),
+          reasoningEffort: value(argv, "--reasoning-effort", env.MODEL_ANALYSIS_REASONING_EFFORT || "high"),
+          site: site(),
         }),
       );
     } else if (command === "execute" || command === "run") {
-      const suite = value(argv, "--suite");
       const models = values(argv, "--models");
       const singleModel = value(argv, "--model", env.MODEL_ANALYSIS_EVAL_MODEL || DEFAULT_RUNNER_MODEL);
-      const limit = Number(value(argv, "--limit", "4"));
-      const runtime = value(argv, "--runtime", env.MODEL_ANALYSIS_RUNTIME || "cloud");
-      const reasoningEffort = value(
-        argv,
-        "--reasoning-effort",
-        env.MODEL_ANALYSIS_REASONING_EFFORT || runnerEffortFor(singleModel, null),
+      print(
+        await executeHosted({
+          suite: value(argv, "--suite"),
+          models: models.length ? models : [singleModel],
+          limit: Number(value(argv, "--limit", "4")),
+          runtime: value(argv, "--runtime", env.MODEL_ANALYSIS_RUNTIME || "cloud"),
+          reasoningEffort: value(
+            argv,
+            "--reasoning-effort",
+            env.MODEL_ANALYSIS_REASONING_EFFORT || runnerEffortFor(singleModel, null),
+          ),
+          judgeModel: value(argv, "--judge-model"),
+          evalEngine: value(argv, "--eval-engine"),
+          site: site(),
+        }),
       );
-      if (flag(argv, "--hosted")) {
-        print(
-          await executeHosted({
-            suite,
-            models: models.length ? models : [singleModel],
-            limit,
-            runtime,
-            reasoningEffort,
-            judgeModel: value(argv, "--judge-model"),
-            evalEngine: value(argv, "--eval-engine"),
-            site: value(argv, "--site") || undefined,
-          }),
-        );
-      } else if (models.length > 1 || (models.length === 1 && models[0] !== singleModel)) {
-        print(
-          await executeSuiteLocalMulti({
-            suite,
-            models: models.length ? models : [singleModel],
-            limit,
-            runtime,
-            reasoningEffort,
-            env,
-          }),
-        );
-      } else if (models.length === 1) {
-        print(
-          await executeSuite({
-            suite,
-            model: models[0],
-            limit,
-            runtime,
-            reasoningEffort: reasoningEffort || runnerEffortFor(models[0], null),
-          }),
-        );
-      } else {
-        print(
-          await executeSuite({
-            suite,
-            model: singleModel,
-            limit,
-            runtime,
-            reasoningEffort,
-          }),
-        );
-      }
     } else if (command === "suites") {
       if (argv[1] === "show") {
         const id = argv[2];
         if (!id || id.startsWith("--")) usage("suites show requires a suite id", 2, env);
-        print(await fetchLibrarySuite({ suiteId: id, site: value(argv, "--site") || undefined }));
+        print(await fetchLibrarySuite({ suiteId: id, site: site() }));
       } else print(listSuites());
-    }
-    else if (command === "results") print(listResults());
-    else if (command === "score") {
+    } else if (command === "results") {
+      print(listResults());
+    } else if (command === "score") {
       print(
         scoreResults({
           results: value(argv, "--results"),
@@ -273,23 +220,38 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     } else if (command === "eval" || command === "jev") {
       const engineId = value(argv, "--engine", env.MODEL_ANALYSIS_EVAL_ENGINE || "jev");
       const engine = getEvalEngine(engineId);
-      print(
-        await evalJudge({
-          results: value(argv, "--results"),
-          runDir: value(argv, "--run-dir"),
-          suite: value(argv, "--suite"),
-          dryRun: !flag(argv, "--write") || flag(argv, "--dry-run"),
-          write: flag(argv, "--write"),
-          maxCalls: Number(value(argv, "--max-calls", "10")),
-          engineId,
-          judgeModel: value(argv, "--judge-model", env.MODEL_ANALYSIS_EVAL_JUDGE_MODEL || engine.defaultJudgeModel),
-        }),
-      );
+      if (flag(argv, "--hosted")) {
+        print(
+          await evalHosted({
+            results: value(argv, "--results"),
+            suite: value(argv, "--suite"),
+            dryRun: !flag(argv, "--write") || flag(argv, "--dry-run"),
+            write: flag(argv, "--write"),
+            maxCalls: Number(value(argv, "--max-calls", "10")),
+            engineId,
+            judgeModel: value(argv, "--judge-model", env.MODEL_ANALYSIS_EVAL_JUDGE_MODEL || engine.defaultJudgeModel),
+            site: site(),
+          }),
+        );
+      } else {
+        print(
+          await evalJudge({
+            results: value(argv, "--results"),
+            runDir: value(argv, "--run-dir"),
+            suite: value(argv, "--suite"),
+            dryRun: !flag(argv, "--write") || flag(argv, "--dry-run"),
+            write: flag(argv, "--write"),
+            maxCalls: Number(value(argv, "--max-calls", "10")),
+            engineId,
+            judgeModel: value(argv, "--judge-model", env.MODEL_ANALYSIS_EVAL_JUDGE_MODEL || engine.defaultJudgeModel),
+          }),
+        );
+      }
     } else if (command === "mcp") {
       const http = flag(argv, "--http");
       const port = value(argv, "--port", env.MODEL_ANALYSIS_MCP_PORT || "8765");
       const cliRoot = packageRoot();
-      const mcpArgs = [join(cliRoot, "mcp", "server.mjs")];
+      const mcpArgs = [join(cliRoot, "mcp", "run.mjs")];
       if (http) mcpArgs.push("--http", "--port", String(port));
       const ran = spawnSync(process.execPath, mcpArgs, { stdio: "inherit", cwd: cliRoot });
       process.exit(ran.status ?? 1);

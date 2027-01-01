@@ -26,9 +26,8 @@ model-analysis themes
 model-analysis themes create --name my-pack --from-file ./spec.json --model grok-4.7 --runtime cloud
 model-analysis library
 model-analysis library show <suite-id>
-model-analysis generate --theme classifier-safety --size small --model grok-4.7 --runtime cloud
-model-analysis execute --suite classifier-safety-general-small-v1 --models grok-4.7 --limit 4
-model-analysis execute --suite <id> --hosted --models grok-4.7 composer-2.5
+model-analysis generate --theme classifier-safety --size small --model grok-4.7
+model-analysis execute --suite <suite-id> --models grok-4.7 --limit 4
 model-analysis score --results prompt-suites/results/<run>.json
 model-analysis compare --results <a.json> --results <b.json>
 model-analysis eval --results <run>.json --dry-run
@@ -50,7 +49,7 @@ model-analysis eval --results <run>.json --dry-run
 - `MODEL_ANALYSIS_ROOT` — package root (set automatically when installed via npm).
 - `MODEL_ANALYSIS_WORKSPACE` — project directory containing `prompt-suites/` (defaults to cwd).
 - `MODEL_ANALYSIS_SITE` / `ANALYSIS_SITE` — OAuth/API origin (default `https://analysis.botz.ai`).
-- `CURSOR_API_KEY` — required for local/cloud generation when not using hosted agent chat.
+- `generate`, `execute`, `themes create`, and `library` call **analysis.botz.ai** (no local agent runtime in this package).
 
 See [docs/commands.md](docs/commands.md) for the full command parity table and [docs/migration-from-model-analysis-tools.md](docs/migration-from-model-analysis-tools.md) for the split from the private monorepo.
 

@@ -43,37 +43,3 @@ export function loadWorkspaceEnv(workspace = workspaceRoot()) {
     }
   }
 }
-
-export function cursorApiKey(env = process.env) {
-  const key = String(env.CURSOR_API_KEY || env.GROK_BUILD_API_KEY || "").trim();
-  return key || null;
-}
-
-export function agentHostedChat(env = process.env) {
-  return Boolean(
-    String(env.CURSOR_AGENT || "").trim() ||
-      String(env.CURSOR_CONVERSATION_ID || "").trim() ||
-      String(env.CURSOR_PLUGIN_ROOT || "").trim(),
-  );
-}
-
-export function resolveCursorInferenceKey({
-  apiKey = null,
-  agentFactory = null,
-  env = process.env,
-  action = "run Cursor inference",
-} = {}) {
-  if (agentFactory) return apiKey || undefined;
-  const key = apiKey ?? cursorApiKey(env);
-  if (key) return key;
-  if (agentHostedChat(env)) return undefined;
-  if (String(env.MODEL_ANALYSIS_HOSTED || "").trim() === "1") {
-    const error = new Error("Add a Cursor inference key in API keys & models (project → org → root).");
-    error.code = "missing_inference_key";
-    error.resolution = "add a key in settings";
-    throw error;
-  }
-  throw new Error(
-    `CURSOR_API_KEY is required to ${action} when the CLI runs standalone. Agent-hosted chat uses the Cursor session.`,
-  );
-}

@@ -4,7 +4,7 @@
     "model-analysis": {
       "type": "stdio",
       "command": "node",
-      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/server.mjs"],
+      "args": ["${CURSOR_PLUGIN_ROOT}/mcp/run.mjs"],
       "cwd": "${CURSOR_PLUGIN_ROOT}",
       "env": {
         "MODEL_ANALYSIS_ROOT": "${CURSOR_PLUGIN_ROOT}"

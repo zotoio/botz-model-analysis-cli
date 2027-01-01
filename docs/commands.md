@@ -23,20 +23,17 @@ Invocation names:
 | `suites show <id>` | `--site` | Alias for `library show` |
 | `results` | — | List result summaries (no bodies) |
 | `transcripts` | — | Cursor transcript tool-usage summary |
-| `design` | `--theme`, `--type`, `--count`, `--mcp-server`, `--write`, `--out`, `--model`, `--runtime` | Scenario design |
-| `generate` | `--theme`, `--size`, `--count`, `--domain-focus`, … | Suite generation |
-| `execute` | `--suite`, `--model`, `--models` (repeat), `--limit`, `--runtime`, `--reasoning-effort`, `--hosted`, `--judge-model`, `--eval-engine`, `--site` | Default runner **grok-4.7** (high). Multiple `--models` share one `run_group_id` locally; `--hosted` uses `POST /api/execute` (PR #22). Judge/engine overrides are **admin-only** on the server. |
+| `generate` | `--theme`, `--size`, `--count`, `--domain-focus`, `--model`, `--runtime`, `--site` | `POST /api/generate` on analysis.botz.ai |
+| `execute` | `--suite`, `--model`, `--models` (repeat), `--limit`, `--runtime`, `--reasoning-effort`, `--judge-model`, `--eval-engine`, `--site` | `POST /api/execute` (PR #22). Default runner **grok-4.7** (high). Judge/engine overrides are **admin-only** on the server. |
 | `run` | same as `execute` | **Alias** for botz `analysis run` |
 | `score` | `--results`, `--run-dir`, `--write`, `--adjudicator-mode` | Deterministic metrics |
 | `compare` | `--results` (repeat), `--allow-untrusted`, `--out-json`, `--out-md` | Compare two+ runs |
-| `eval` | `--results`, `--dry-run`, `--write`, `--max-calls`, `--engine`, `--judge-model` | Headline judge |
+| `eval` | `--results`, `--dry-run`, `--write`, `--max-calls`, `--engine`, `--judge-model`, `--hosted` | Local results file judge, or `--hosted` → `POST /api/jev` |
 | `jev` | same as `eval` | Legacy alias |
 | `login` | `--site`, `--no-browser` | OAuth PKCE |
 | `logout` | `--site` | Clear stored tokens |
 | `whoami` | `--site` | Session info |
 | `mcp` | `--http`, `--port` | Local stdio/HTTP MCP server |
-
-Runtimes for `design`, `generate`, `execute`: `cloud`, `sdk-cloud`, `local`, `sdk`.
 
 ## MCP tools (hosted parity)
 

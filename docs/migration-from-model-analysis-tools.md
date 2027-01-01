@@ -13,7 +13,7 @@ The private [zotoio/model-analysis-tools](https://github.com/zotoio/model-analys
 |------|--------|
 | CLI entry | `bin/botz-analysis.mjs`, `bin/model-analysis.mjs`, `src/cli-main.mjs` |
 | Shared library | `src/*.mjs` (OAuth client, catalog, hosted eval, agent runtime, MCP server library) |
-| Local MCP | `mcp/server.mjs`, `mcp.json`, `mcp.local.json` |
+| Local MCP | `mcp/run.mjs`, `mcp.json`, `mcp.local.json` |
 | Harness assets | `skills/*` (prompt-suite skills + theme packs), `hooks/*`, `assets/` |
 | Tests | `tests/hooks`, `tests/metrics`, `tests/plugin`, fixtures (not site IAM tests) |
 

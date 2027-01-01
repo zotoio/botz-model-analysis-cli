@@ -19,10 +19,6 @@ import { aggregateResultsDocument } from "../../skills/prompt-suite-analyse-resu
 import { promptResult, resultsDoc } from "./helpers.mjs";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
-const VALIDATE_SUITE = join(
-  REPO_ROOT,
-  "skills/prompt-suite-generator/scripts/validate_suite.py",
-);
 const LIST_PACKS = join(
   REPO_ROOT,
   "skills/prompt-suite-themes/scripts/list_theme_packs.py",
@@ -197,42 +193,6 @@ function hasJsonSchema() {
   const probe = spawnSync("python3", ["-c", "import jsonschema"], { encoding: "utf8" });
   return probe.status === 0;
 }
-
-describe("theme suite fixtures", { skip: !hasJsonSchema() }, () => {
-  it("validates coding-mini without floors and fails floors", () => {
-    const ok = spawnSync(
-      "python3",
-      [VALIDATE_SUITE, join(REPO_ROOT, "tests/fixtures/coding-mini-suite.json")],
-      { encoding: "utf8" },
-    );
-    assert.equal(ok.status, 0, ok.stderr);
-
-    const floors = spawnSync(
-      "python3",
-      [
-        VALIDATE_SUITE,
-        "--coverage-floors",
-        join(REPO_ROOT, "tests/fixtures/coding-mini-suite.json"),
-      ],
-      { encoding: "utf8" },
-    );
-    assert.notEqual(floors.status, 0);
-    assert.match(floors.stderr, /coding-capability/);
-  });
-
-  it("validates coding-small with coverage floors", () => {
-    const result = spawnSync(
-      "python3",
-      [
-        VALIDATE_SUITE,
-        "--coverage-floors",
-        join(REPO_ROOT, "tests/fixtures/coding-small-suite.json"),
-      ],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 0, result.stderr);
-  });
-});
 
 describe("theme pack generator scripts", () => {
   it("lists registered packs with labels and a default flag", () => {

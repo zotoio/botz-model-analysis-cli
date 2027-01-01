@@ -32,7 +32,7 @@ test("CLI --help exits 0", () => {
   assert.equal(ran.status, 0, ran.stderr);
   assert.match(ran.stderr, /Usage:/);
   assert.match(ran.stderr, /generate --theme/);
-  assert.match(ran.stderr, /--runtime cloud\|sdk-cloud\|local\|sdk/);
+  assert.match(ran.stderr, /analysis\.botz\.ai/);
 });
 
 test("CLI themes prints JSON", () => {

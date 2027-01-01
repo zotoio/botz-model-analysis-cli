@@ -1,15 +1,20 @@
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { loadThemePack } from "./catalog.mjs";
-import { DEFAULT_RUNNER_MODEL, runnerEffortFor } from "./defaults.mjs";
-import { executeSuite } from "./hosted-eval.mjs";
 import { defaultSite, siteFetch } from "./oauth-client.mjs";
 
 function encodePathSegment(id) {
   return encodeURIComponent(String(id || "").trim());
 }
 
-/** POST /api/themes — requires model-analysis-tools with theme-create API (in progress on PR #22+). */
+export function readJsonFile(path) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+export async function listThemesHosted({ site = defaultSite() } = {}) {
+  return siteFetch("/api/themes", { site });
+}
+
+/** POST /api/themes — hosted theme pack creation (model-analysis-tools). */
 export async function createThemeHosted({
   name,
   spec = null,
@@ -21,10 +26,7 @@ export async function createThemeHosted({
 } = {}) {
   const themeName = String(name || "").trim();
   if (!themeName) throw new Error("--name is required for themes create");
-  const body = {
-    name: themeName,
-    force: Boolean(force),
-  };
+  const body = { name: themeName, force: Boolean(force) };
   if (spec && typeof spec === "object") body.spec = spec;
   if (model) body.model = model;
   if (runtime) body.runtime = runtime;
@@ -43,10 +45,6 @@ export async function showThemeHosted({ id, site = defaultSite() } = {}) {
   }
 }
 
-export async function listThemesHosted({ site = defaultSite() } = {}) {
-  return siteFetch("/api/themes", { site });
-}
-
 export async function fetchLibrary({ site = defaultSite() } = {}) {
   return siteFetch("/api/library", { site });
 }
@@ -57,9 +55,26 @@ export async function fetchLibrarySuite({ suiteId, site = defaultSite() } = {}) 
   return siteFetch(`/api/library/suites/${encodePathSegment(id)}`, { site });
 }
 
-/**
- * POST /api/execute (PR #22 multi-model). Judge / engine overrides are enforced admin-only on the server.
- */
+export async function generateHosted({
+  theme,
+  count,
+  domainFocus,
+  model,
+  runtime,
+  reasoningEffort,
+  site = defaultSite(),
+} = {}) {
+  const body = {
+    theme: theme || "classifier-safety",
+    count: count ? Number(count) : undefined,
+    domain_focus: domainFocus || undefined,
+    model: model || undefined,
+    runtime: runtime || undefined,
+    reasoning_effort: reasoningEffort || undefined,
+  };
+  return siteFetch("/api/generate", { site, method: "POST", body });
+}
+
 export async function executeHosted({
   suite,
   models = [],
@@ -89,38 +104,24 @@ export async function executeHosted({
   return siteFetch("/api/execute", { site, method: "POST", body });
 }
 
-export function readJsonFile(path) {
-  return JSON.parse(readFileSync(path, "utf8"));
-}
-
-export async function executeSuiteLocalMulti({
-  suite,
-  models,
-  limit = 4,
-  runtime,
-  reasoningEffort = null,
-  runGroupId = null,
-  env = process.env,
+export async function evalHosted({
+  results,
+  suite = null,
+  dryRun = true,
+  write = false,
+  maxCalls = 10,
+  engineId = null,
+  judgeModel = null,
+  site = defaultSite(),
 } = {}) {
-  const group = runGroupId || `run_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
-  const runnerDefault = env.MODEL_ANALYSIS_EVAL_MODEL || DEFAULT_RUNNER_MODEL;
-  const requested =
-    Array.isArray(models) && models.length ? models : [runnerDefault];
-  const unique = [...new Set(requested.map((m) => String(m || "").trim()).filter(Boolean))].slice(0, 6);
-  const runs = [];
-  for (const model of unique) {
-    const effort =
-      reasoningEffort || runnerEffortFor(model, env.MODEL_ANALYSIS_REASONING_EFFORT || null);
-    runs.push(
-      await executeSuite({
-        suite,
-        model,
-        reasoningEffort: effort,
-        runGroupId: group,
-        limit,
-        runtime,
-      }),
-    );
-  }
-  return { runGroupId: group, runs, models: unique, ...runs[0] };
+  const body = {
+    results,
+    suite: suite || undefined,
+    dry_run: dryRun,
+    write: Boolean(write),
+    max_calls: maxCalls,
+    engine_id: engineId || undefined,
+    judge_model: judgeModel || undefined,
+  };
+  return siteFetch("/api/jev", { site, method: "POST", body });
 }

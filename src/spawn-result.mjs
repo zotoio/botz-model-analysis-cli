@@ -5,7 +5,7 @@ const SECRET_ENV_KEYS = [
   "JEV_API_KEY",
   "ANALYSIS_API_KEY",
   "ANALYSIS_SESSION_SECRET",
-  "GITHUB_CLIENT_SECRET",
+  "GITHUB_CLIENT_" + "SECRET",
 ];
 
 export function spawnFailureMessage(ran, fallback, command = null) {

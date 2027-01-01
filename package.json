@@ -48,8 +48,6 @@
     "url": "git+https://github.com/zotoio/botz-model-analysis-cli.git"
   },
   "dependencies": {
-    "@cursor/sdk": "^1.7.0",
-    "@grok/agent-sdk": "^0.8.8",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@typesafe-ai/sdk": "^0.7.0",
     "zod": "^4.6.7"

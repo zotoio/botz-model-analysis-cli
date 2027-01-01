@@ -13,19 +13,8 @@ export {
   writableThemePacksRoot,
 } from "./paths.mjs";
 export { analyseCursorTranscripts } from "./transcripts.mjs";
-export { designScenarios, needsDesignInput, scenariosToSuitePrompts } from "./design-scenarios.mjs";
-export { checkSuiteValidator, executeSuite, generateSuite, resolveSuitePath, validateSuiteFile } from "./hosted-eval.mjs";
 export { redactSecrets } from "./spawn-result.mjs";
-export {
-  DEFAULT_AGENT_CONCURRENCY,
-  DEFAULT_AGENT_RUNTIME,
-  DEFAULT_AGENT_TIMEOUT_MS,
-  MissingInferenceKeyError,
-  normalizeAgentRuntime,
-  runAgentTurn,
-  runtimeLabel,
-} from "./agent-runtime.mjs";
-export { agentHostedChat, cursorApiKey, loadWorkspaceEnv, resolveCursorInferenceKey } from "./env.mjs";
+export { loadWorkspaceEnv } from "./env.mjs";
 export {
   currentAccessToken,
   defaultSite,
@@ -35,21 +24,18 @@ export {
   siteFetch,
   whoami,
 } from "./oauth-client.mjs";
-export {
-  DEFAULT_RUNNER_EFFORT,
-  DEFAULT_RUNNER_MODEL,
-  runnerEffortFor,
-} from "./defaults.mjs";
+export { DEFAULT_RUNNER_EFFORT, DEFAULT_RUNNER_MODEL, runnerEffortFor } from "./defaults.mjs";
 export {
   createThemeHosted,
+  evalHosted,
   executeHosted,
-  executeSuiteLocalMulti,
   fetchLibrary,
   fetchLibrarySuite,
+  generateHosted,
   listThemesHosted,
   readJsonFile,
   showThemeHosted,
-} from "./hosted-platform.mjs";
+} from "./analysis-api.mjs";
 export { credentialStoreStatus } from "./secure-store.mjs";
 
 function resolveResultsPath(input, workspace = workspaceRoot()) {
@@ -83,7 +69,7 @@ export function scoreResults({
   try {
     summary = resultSummaryFromDocument(JSON.parse(ran.stdout), resultsPath);
   } catch {
-    // Fall back to the on-disk summary if aggregate stdout is not JSON.
+    // Fall back to on-disk summary if aggregate stdout is not JSON.
   }
   return {
     results: resultsPath,
