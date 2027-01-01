@@ -37,6 +37,7 @@ jobs:
           name: cli-package
           path: .artifacts/*.tgz
           if-no-files-found: error
+          include-hidden-files: true
   consumer:
     needs: test
     runs-on: ubuntu-latest
