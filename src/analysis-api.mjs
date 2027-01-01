@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { loadThemePack } from "./catalog.mjs";
 import { DEFAULT_GENERATOR_MODEL, DEFAULT_REASONING_EFFORT } from "./defaults.mjs";
+import { resolveEvalRunMode } from "./eval-provider.mjs";
 import { defaultSite, siteFetch } from "./oauth-client.mjs";
 
 function encodePathSegment(id) {
@@ -165,11 +166,12 @@ export async function evalHosted({
   judgeModel = null,
   site = defaultSite(),
 } = {}) {
+  const mode = resolveEvalRunMode({ dryRun: dryRun === true, write: Boolean(write) });
   const body = {
     results,
     suite: suite || undefined,
-    dry_run: dryRun,
-    write: Boolean(write),
+    dry_run: mode.dryRun,
+    write: mode.write,
     max_calls: maxCalls,
     engine_id: engineId || undefined,
     judge_model: judgeModel || undefined,

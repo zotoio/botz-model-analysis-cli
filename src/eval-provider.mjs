@@ -16,6 +16,16 @@ export const EVAL_ENGINE_REGISTRY = {
 
 export const DEFAULT_EVAL_ENGINE_ID = "jev";
 
+/**
+ * Resolve eval/jev run mode from CLI or MCP flags.
+ * `--dry-run` always wins over `--write` (no live judge calls, no file writes).
+ */
+export function resolveEvalRunMode({ dryRun = false, write = false } = {}) {
+  if (dryRun) return { dryRun: true, write: false };
+  if (write) return { dryRun: false, write: true };
+  return { dryRun: true, write: false };
+}
+
 export function listEvalEngines() {
   return Object.values(EVAL_ENGINE_REGISTRY).map(({ id, label, description, defaultJudgeModel }) => ({
     id,
@@ -126,7 +136,7 @@ const ENGINE_RUNNERS = {
       results: opts.results,
       runDir: opts.runDir ?? null,
       suite: opts.suite ?? null,
-      dryRun: opts.dryRun !== false && !opts.write,
+      dryRun: Boolean(opts.dryRun),
       write: Boolean(opts.write),
       maxCalls: opts.maxCalls ?? 10,
       model: opts.judgeModel,
@@ -147,8 +157,11 @@ export async function evalJudge(opts = {}) {
     resolveIamKey: opts.resolveIamKey || null,
     env: opts.env || process.env,
   });
-  const dryRun = opts.dryRun !== false && !opts.write;
-  if (!dryRun && opts.write && !provider.hasSecret) {
+  const { dryRun, write } = resolveEvalRunMode({
+    dryRun: opts.dryRun === true,
+    write: Boolean(opts.write),
+  });
+  if (!dryRun && write && !provider.hasSecret) {
     const error = new Error("Eval engine API key required for live write");
     error.resolution = provider.key;
     throw error;
@@ -159,6 +172,7 @@ export async function evalJudge(opts = {}) {
     ...opts,
     judgeModel: provider.judgeModel,
     dryRun,
+    write,
   };
   return withEnvPatch(provider.envPatch(), async () => ({
     engine: { id: provider.engineId, label: provider.engine.label, judgeModel: provider.judgeModel },
