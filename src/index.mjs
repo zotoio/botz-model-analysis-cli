@@ -127,4 +127,5 @@ export {
   getEvalEngine,
   listEvalEngines,
   resolveEvalProvider,
+  resolveEvalRunMode,
 } from "./eval-provider.mjs";

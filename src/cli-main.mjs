@@ -13,6 +13,7 @@ import {
   fetchLibrarySuite,
   generateHosted,
   getEvalEngine,
+  resolveEvalRunMode,
   listResults,
   listSuites,
   listThemePacks,
@@ -232,13 +233,17 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     } else if (command === "eval" || command === "jev") {
       const engineId = value(argv, "--engine", env.MODEL_ANALYSIS_EVAL_ENGINE || "jev");
       const engine = getEvalEngine(engineId);
+      const evalMode = resolveEvalRunMode({
+        dryRun: flag(argv, "--dry-run"),
+        write: flag(argv, "--write"),
+      });
       if (flag(argv, "--hosted")) {
         print(
           await evalHosted({
             results: value(argv, "--results"),
             suite: value(argv, "--suite"),
-            dryRun: !flag(argv, "--write") || flag(argv, "--dry-run"),
-            write: flag(argv, "--write"),
+            dryRun: evalMode.dryRun,
+            write: evalMode.write,
             maxCalls: Number(value(argv, "--max-calls", "10")),
             engineId,
             judgeModel: value(argv, "--judge-model", env.MODEL_ANALYSIS_EVAL_JUDGE_MODEL || engine.defaultJudgeModel),
@@ -251,8 +256,8 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
             results: value(argv, "--results"),
             runDir: value(argv, "--run-dir"),
             suite: value(argv, "--suite"),
-            dryRun: !flag(argv, "--write") || flag(argv, "--dry-run"),
-            write: flag(argv, "--write"),
+            dryRun: evalMode.dryRun,
+            write: evalMode.write,
             maxCalls: Number(value(argv, "--max-calls", "10")),
             engineId,
             judgeModel: value(argv, "--judge-model", env.MODEL_ANALYSIS_EVAL_JUDGE_MODEL || engine.defaultJudgeModel),

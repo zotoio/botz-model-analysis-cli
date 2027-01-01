@@ -8,6 +8,8 @@ import {
   compareRuns,
   createThemeHosted,
   evalHosted,
+  evalJudge,
+  resolveEvalRunMode,
   executeHosted,
   fetchLibrary,
   fetchLibrarySuite,
@@ -271,23 +273,24 @@ export function buildMcpServer({ workspace = undefined } = {}) {
     },
     async ({ results, suite, dry_run, write, max_calls, hosted }) => {
       try {
+        const mode = resolveEvalRunMode({ dryRun: dry_run === true, write: Boolean(write) });
         if (hosted) {
           return textResult(
             await evalHosted({
               results,
               suite: suite || null,
-              dryRun: dry_run !== false && !write,
-              write: Boolean(write),
+              dryRun: mode.dryRun,
+              write: mode.write,
               maxCalls: max_calls || 10,
             }),
           );
         }
         return textResult(
-          await evalHosted({
+          await evalJudge({
             results,
             suite: suite || null,
-            dryRun: true,
-            write: false,
+            dryRun: mode.dryRun,
+            write: mode.write,
             maxCalls: max_calls || 10,
           }),
         );
