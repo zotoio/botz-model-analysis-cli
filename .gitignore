@@ -6,4 +6,5 @@ dist/
 .env
 .env.local
 .prompt-suites/
-prompt-suites/
+prompt-suites/**/__pycache__/
+*.pyc
