@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.artifacts/
+*.tgz
+.DS_Store
+.env
+.env.local
+.prompt-suites/
+prompt-suites/output/
+prompt-suites/**/__pycache__/
+*.pyc

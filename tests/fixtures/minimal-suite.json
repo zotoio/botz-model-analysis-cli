@@ -1,0 +1,14 @@
+{
+  "suite_id": "minimal-test-v1",
+  "prompts": [
+    {
+      "id": "C01-P01",
+      "prompt": "Write a hello-world function in Python.",
+      "variants": ["Write a hello-world function in JavaScript."]
+    },
+    {
+      "id": "C01-P02",
+      "prompt": "Explain what a hello-world program does in one sentence."
+    }
+  ]
+}

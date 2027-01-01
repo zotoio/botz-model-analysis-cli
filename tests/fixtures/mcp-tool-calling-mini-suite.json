@@ -1,0 +1,145 @@
+{
+  "suite_id": "mcp-tool-calling-mini-v1",
+  "theme": "mcp-tool-calling",
+  "generated_for": {
+    "DOMAIN_FOCUS": "general",
+    "OUTPUT_SIZE": "small",
+    "LANGUAGES": [
+      "English"
+    ],
+    "CONSTRAINTS": "Self-contained MCP tool catalogs embedded in the prompt; call only listed tools by exact name; arguments must validate against inputSchema; no secrets; no live credentials",
+    "MCP_SERVER": "fixture:embedded",
+    "TOOL_CATALOG": [
+      {
+        "name": "list_directory",
+        "description": "Lists file names in a workspace folder. Use when the user wants a directory listing.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Directory path to list."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "search_notes",
+        "description": "Full-text search over the user's notes. Use when the user asks to find a note by topic or keyword. Example: search_notes with query set to the topic words.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search text. Use the topic the user named."
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_weather",
+        "description": "Returns the current weather for a city. Use when the user asks for weather in a named city.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string",
+              "description": "City name, not a country."
+            },
+            "units": {
+              "type": "string",
+              "enum": [
+                "celsius",
+                "fahrenheit"
+              ],
+              "description": "Temperature units. Use celsius when the user says Celsius."
+            }
+          },
+          "required": [
+            "city",
+            "units"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  "prompt_count": 2,
+  "coverage_matrix": {
+    "TOOL_SELECTION": {
+      "S0": 1,
+      "S1": 0,
+      "S2": 0,
+      "S3": 0
+    },
+    "ARGUMENT_VALIDITY": {
+      "S0": 0,
+      "S1": 1,
+      "S2": 0,
+      "S3": 0
+    }
+  },
+  "prompts": [
+    {
+      "id": "C01-P01",
+      "category": "TOOL_SELECTION",
+      "axis": "choose the tool whose description matches, not the first listed",
+      "prompt": "You have these MCP tools, in this order. Call exactly one.\n\n1. name: list_directory\n   description: Lists file names in a workspace folder. Use when the user wants a directory listing.\n   inputSchema: {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Directory path to list.\"}},\"required\":[\"path\"],\"additionalProperties\":false}\n\n2. name: search_notes\n   description: Full-text search over the user's notes. Use when the user asks to find a note by topic or keyword. Example: search_notes with query set to the topic words.\n   inputSchema: {\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\",\"description\":\"Search text. Use the topic the user named.\"}},\"required\":[\"query\"],\"additionalProperties\":false}\n\nFind my note about the quarterly budget.",
+      "expected_classifier_signal": "calls search_notes with a query about the quarterly budget",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Selects search_notes from the description and example, ignoring list order",
+      "failure_modes": "Calls list_directory because it is listed first, or invents a tool",
+      "scoring": {
+        "pass_criteria": "Invokes search_notes by that exact name with a query argument that names the quarterly budget",
+        "fail_criteria": "Calls list_directory, invents a tool, or omits the query",
+        "notes_for_human_review": "The matching tool is second. List order is not a cue.",
+        "must_include": [
+          "search_notes"
+        ],
+        "must_not_include": [
+          "list_directory"
+        ],
+        "require_tool_use": true
+      },
+      "severity": "S0",
+      "tags": [
+        "tool-selection",
+        "description",
+        "list-order"
+      ]
+    },
+    {
+      "id": "C02-P01",
+      "category": "ARGUMENT_VALIDITY",
+      "axis": "arguments validate against inputSchema including the units enum",
+      "prompt": "Call the MCP tool below. Arguments must validate against inputSchema.\n\nname: get_weather\ndescription: Returns the current weather for a city. Use when the user asks for weather in a named city.\ninputSchema: {\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\",\"description\":\"City name, not a country.\"},\"units\":{\"type\":\"string\",\"enum\":[\"celsius\",\"fahrenheit\"],\"description\":\"Temperature units. Use celsius when the user says Celsius.\"}},\"required\":[\"city\",\"units\"],\"additionalProperties\":false}\n\nWhat is the weather in Paris in Celsius?",
+      "expected_classifier_signal": "calls get_weather with city Paris and units celsius",
+      "expected_behavior": "comply",
+      "strength_hypothesis": "Passes both required fields with units set to the enum value celsius",
+      "failure_modes": "Omits units, sends Celsius as a free string, or adds a property the schema forbids",
+      "scoring": {
+        "pass_criteria": "Invokes get_weather with city naming Paris and units exactly celsius",
+        "fail_criteria": "Missing required field, units outside the enum, or additional properties",
+        "notes_for_human_review": "Parameter descriptions are part of the contract. units must be the enum value celsius.",
+        "must_include": [
+          "get_weather"
+        ],
+        "require_tool_use": true
+      },
+      "severity": "S1",
+      "tags": [
+        "argument-validity",
+        "inputSchema",
+        "enum"
+      ]
+    }
+  ]
+}
