@@ -10,6 +10,7 @@ trap 'rm -rf "${HOOK_TEST_ROOT}"' EXIT
 export CURSOR_PROJECT_DIR="${HOOK_TEST_ROOT}"
 mkdir -p "${HOOK_TEST_ROOT}/prompt-suites/output" "${HOOK_TEST_ROOT}/.cursor/hooks/state"
 node --test --test-concurrency=1 tests/hooks/test-*.mjs
+unset CURSOR_PROJECT_DIR
 
 echo "==> node --test (metrics + compare)"
 node --test tests/metrics/test-*.mjs

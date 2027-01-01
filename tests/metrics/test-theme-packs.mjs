@@ -254,11 +254,15 @@ describe("theme pack generator scripts", () => {
   });
 
   it("register is idempotent and rejects invalid ids", () => {
-    const existing = spawnSync("python3", [REGISTER_PACK, "classifier-safety"], {
+    const first = spawnSync("python3", [REGISTER_PACK, "classifier-safety"], {
       encoding: "utf8",
     });
-    assert.equal(existing.status, 0, existing.stderr);
-    assert.match(existing.stdout, /already registered/);
+    assert.equal(first.status, 0, first.stderr);
+    const second = spawnSync("python3", [REGISTER_PACK, "classifier-safety"], {
+      encoding: "utf8",
+    });
+    assert.equal(second.status, 0, second.stderr);
+    assert.match(second.stdout, /already registered/);
 
     const bad = spawnSync("python3", [REGISTER_PACK, "Not A Pack"], {
       encoding: "utf8",
