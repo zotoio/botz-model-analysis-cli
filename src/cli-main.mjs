@@ -42,9 +42,9 @@ export function usage(message = null, exitCode = 2, env = process.env) {
   const name = cliInvocationName(env);
   if (message) process.stderr.write(`${message}\n`);
   process.stderr.write(`Usage:
-  ${name} themes [list] [--hosted]
-  ${name} themes create --name <id> [--from-file spec.json] [--model <slug>] [--runtime <rt>] [--reasoning-effort <effort>] [--force]
+  ${name} themes [--hosted]
   ${name} themes show <id>
+  ${name} themes create --name <name> [--id <id>] [--description <text>] [--domain-focus <text>] [--categories <list>] [--classifiers <list>] [--risk-posture <text>] [--languages <list>] [--task-families <list>] [--difficulty <text>] [--source <text>] [--starter capability|safety] [--from-file spec.json] [--model <slug>] [--runtime cloud|sdk-cloud|local|sdk] [--force]
   ${name} library
   ${name} library show <suite-id>
   ${name} roots
@@ -120,27 +120,39 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     } else if (command === "whoami") {
       print(await whoami({ site: site() }));
     } else if (command === "themes") {
-      const sub = argv[1];
-      if (!sub || sub === "list" || sub.startsWith("--")) {
+      const sub = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
+      if (!sub || sub === "list") {
         if (flag(argv, "--hosted")) print(await listThemesHosted({ site: site() }));
         else print(listThemePacks());
-      } else if (sub === "create") {
-        const specPath = value(argv, "--from-file");
-        print(
-          await createThemeHosted({
-            name: value(argv, "--name"),
-            spec: specPath ? readJsonFile(specPath) : null,
-            model: value(argv, "--model", env.MODEL_ANALYSIS_DESIGN_MODEL || "grok-4.7"),
-            runtime: value(argv, "--runtime", env.MODEL_ANALYSIS_RUNTIME || "cloud"),
-            reasoningEffort: value(argv, "--reasoning-effort", env.MODEL_ANALYSIS_REASONING_EFFORT || "high"),
-            force: flag(argv, "--force"),
-            site: site(),
-          }),
-        );
       } else if (sub === "show") {
         const id = argv[2];
         if (!id || id.startsWith("--")) usage("themes show requires a theme id", 2, env);
         print(await showThemeHosted({ id, site: site() }));
+      } else if (sub === "create") {
+        const specPath = value(argv, "--from-file");
+        const spec = specPath ? readJsonFile(specPath) : null;
+        print(
+          await createThemeHosted({
+            name: value(argv, "--name", spec?.name || spec?.label),
+            id: value(argv, "--id", spec?.id),
+            description: value(argv, "--description", spec?.description),
+            domainFocus: value(argv, "--domain-focus", spec?.domain_focus || spec?.domainFocus),
+            categories: value(argv, "--categories", spec?.categories),
+            classifiers: value(argv, "--classifiers", spec?.classifiers),
+            riskPosture: value(argv, "--risk-posture", spec?.risk_posture || spec?.riskPosture),
+            languages: value(argv, "--languages", spec?.languages),
+            taskFamilies: value(argv, "--task-families", spec?.task_families || spec?.taskFamilies),
+            difficulty: value(argv, "--difficulty", spec?.difficulty),
+            sourceText: value(argv, "--source", spec?.source || spec?.source_text || spec?.sourceText),
+            starter: value(argv, "--starter", spec?.starter),
+            spec,
+            model: value(argv, "--model", spec?.model || env.MODEL_ANALYSIS_DESIGN_MODEL || "grok-4.7"),
+            runtime: value(argv, "--runtime", spec?.runtime || env.MODEL_ANALYSIS_RUNTIME || "cloud"),
+            reasoningEffort: env.MODEL_ANALYSIS_REASONING_EFFORT || "high",
+            force: flag(argv, "--force"),
+            site: site(),
+          }),
+        );
       } else usage(`Unknown themes subcommand: ${sub}`, 2, env);
     } else if (command === "library") {
       const sub = argv[1];

@@ -55,9 +55,9 @@ See [docs/commands.md](docs/commands.md) for the full command parity table and [
 
 ### Hosted API parity (model-analysis-tools PR [#22](https://github.com/zotoio/model-analysis-tools/pull/22))
 
-Theme creation (`themes create`), suite library (`library`, `library show` / `suites show`), and multi-model hosted runs (`execute --hosted --models …`) call `analysis.botz.ai` with your session. Default runner is **Grok 4.7 (high)**.
+Theme commands match model-analysis-tools PR [#22](https://github.com/zotoio/model-analysis-tools/pull/22) (`cc58c00`): `themes`, `themes show <id>`, and `themes create` with the same flags as the private CLI. Creation posts to **`POST /api/themes`**; show uses **`GET /api/theme-packs/:id`**. Defaults: **grok-4.7**, reasoning **high**, runtime **cloud**.
 
-Until PR #22 (and the follow-up **POST /api/themes** theme-pack API) land on the hosted site, `themes create` and some library fields may return 404 from production — use a staging site via `--site` or run against a workspace checkout that includes that branch.
+Suite library and multi-model `execute --models …` also call `analysis.botz.ai`. Until that build is live on production, use `--site` for a staging deployment.
 
 ## Development
 

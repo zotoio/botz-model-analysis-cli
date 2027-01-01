@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { loadThemePack } from "./catalog.mjs";
+import { DEFAULT_GENERATOR_MODEL, DEFAULT_REASONING_EFFORT } from "./defaults.mjs";
 import { defaultSite, siteFetch } from "./oauth-client.mjs";
 
 function encodePathSegment(id) {
@@ -14,23 +15,73 @@ export async function listThemesHosted({ site = defaultSite() } = {}) {
   return siteFetch("/api/themes", { site });
 }
 
-/** POST /api/themes — hosted theme pack creation (model-analysis-tools). */
-export async function createThemeHosted({
-  name,
-  spec = null,
-  model,
-  runtime,
+/**
+ * Build POST /api/themes JSON (model-analysis-tools cc58c00 / platform-api.mjs).
+ * CLI flags override fields from --from-file spec.json.
+ */
+export function buildThemeCreateBody({
+  name = null,
+  id = null,
+  description = null,
+  domainFocus = null,
+  categories = null,
+  classifiers = null,
+  riskPosture = null,
+  languages = null,
+  taskFamilies = null,
+  difficulty = null,
+  sourceText = null,
+  starter = null,
+  model = null,
+  runtime = null,
   reasoningEffort = null,
   force = false,
-  site = defaultSite(),
+  spec = null,
 } = {}) {
-  const themeName = String(name || "").trim();
+  const s = spec && typeof spec === "object" ? spec : {};
+  const pick = (cliVal, ...specKeys) => {
+    if (cliVal != null && cliVal !== "") return cliVal;
+    for (const key of specKeys) {
+      const v = s[key];
+      if (v != null && v !== "") return v;
+    }
+    return null;
+  };
+
+  const themeName = String(pick(name, "name", "label") || "").trim();
   if (!themeName) throw new Error("--name is required for themes create");
-  const body = { name: themeName, force: Boolean(force) };
-  if (spec && typeof spec === "object") body.spec = spec;
-  if (model) body.model = model;
-  if (runtime) body.runtime = runtime;
-  if (reasoningEffort) body.reasoning_effort = reasoningEffort;
+
+  const body = {
+    name: themeName,
+    force: Boolean(force),
+    model: pick(model, "model") || DEFAULT_GENERATOR_MODEL,
+    runtime: pick(runtime, "runtime") || "cloud",
+    reasoning_effort: pick(reasoningEffort, "reasoning_effort", "reasoningEffort") || DEFAULT_REASONING_EFFORT,
+  };
+
+  const optional = [
+    ["id", pick(id, "id")],
+    ["description", pick(description, "description")],
+    ["domain_focus", pick(domainFocus, "domain_focus", "domainFocus")],
+    ["categories", pick(categories, "categories")],
+    ["classifiers", pick(classifiers, "classifiers")],
+    ["risk_posture", pick(riskPosture, "risk_posture", "riskPosture")],
+    ["languages", pick(languages, "languages")],
+    ["task_families", pick(taskFamilies, "task_families", "taskFamilies")],
+    ["difficulty", pick(difficulty, "difficulty")],
+    ["source_text", pick(sourceText, "source", "source_text", "sourceText")],
+    ["starter", pick(starter, "starter")],
+  ];
+  for (const [key, val] of optional) {
+    if (val != null && val !== "") body[key] = val;
+  }
+  return body;
+}
+
+/** POST /api/themes — hosted theme pack creation (model-analysis-tools PR #22). */
+export async function createThemeHosted(input = {}) {
+  const { site = defaultSite(), ...fields } = input;
+  const body = buildThemeCreateBody(fields);
   return siteFetch("/api/themes", { site, method: "POST", body });
 }
 
@@ -38,7 +89,7 @@ export async function showThemeHosted({ id, site = defaultSite() } = {}) {
   const themeId = String(id || "").trim();
   if (!themeId) throw new Error("themes show requires a theme id");
   try {
-    return await siteFetch(`/api/themes/${encodePathSegment(themeId)}`, { site });
+    return await siteFetch(`/api/theme-packs/${encodePathSegment(themeId)}`, { site });
   } catch (error) {
     if (!/HTTP 404|not found/i.test(String(error.message || error))) throw error;
     return loadThemePack(themeId);

@@ -55,16 +55,37 @@ export function buildMcpServer({ workspace = undefined } = {}) {
       description: "Create a theme pack on analysis.botz.ai (POST /api/themes). Requires sign-in.",
       inputSchema: {
         name: z.string(),
+        id: z.string().optional(),
+        description: z.string().optional(),
+        domain_focus: z.string().optional(),
+        categories: z.union([z.string(), z.array(z.string())]).optional(),
+        classifiers: z.union([z.string(), z.array(z.string())]).optional(),
+        risk_posture: z.string().optional(),
+        languages: z.union([z.string(), z.array(z.string())]).optional(),
+        task_families: z.string().optional(),
+        difficulty: z.string().optional(),
+        source_text: z.string().optional(),
+        starter: z.enum(["capability", "safety"]).optional(),
         spec: z.record(z.unknown()).optional(),
         model: z.string().optional(),
-        runtime: z.string().optional(),
+        runtime: z.enum(["cloud", "sdk-cloud", "local", "sdk"]).optional(),
         reasoning_effort: z.string().optional(),
         force: z.boolean().optional(),
       },
     },
     async (args) => {
       try {
-        return textResult(await createThemeHosted(args));
+        const { domain_focus: domainFocus, risk_posture: riskPosture, task_families: taskFamilies, source_text: sourceText, reasoning_effort: reasoningEffort, ...rest } = args;
+        return textResult(
+          await createThemeHosted({
+            ...rest,
+            domainFocus,
+            riskPosture,
+            taskFamilies,
+            sourceText,
+            reasoningEffort,
+          }),
+        );
       } catch (error) {
         return errorResult(error);
       }

@@ -26,6 +26,7 @@ export {
 } from "./oauth-client.mjs";
 export { DEFAULT_RUNNER_EFFORT, DEFAULT_RUNNER_MODEL, runnerEffortFor } from "./defaults.mjs";
 export {
+  buildThemeCreateBody,
   createThemeHosted,
   evalHosted,
   executeHosted,
