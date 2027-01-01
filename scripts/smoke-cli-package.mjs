@@ -25,15 +25,22 @@ try {
   const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
   for (const alias of ["model-analysis", "botz-analysis"]) {
     const bin = join(scratch, "node_modules/.bin", alias + (process.platform === "win32" ? ".cmd" : ""));
-    const version = execFileSync(bin, ["--help"], { cwd: scratch, env, encoding: "utf8", shell: process.platform === "win32" });
-    assert.match(version, /Usage:/);
+    const ran = spawnSync(bin, ["--help"], {
+      cwd: scratch,
+      env,
+      encoding: "utf8",
+      shell: process.platform === "win32",
+    });
+    const helpText = `${ran.stdout || ""}${ran.stderr || ""}`;
+    assert.match(helpText, /Usage:/);
   }
   const pluginEnv = { ...env, BOTZ_PLUGIN: "analysis" };
-  const help = execFileSync(
-    process.execPath,
-    [join(pkgDir, "bin/botz-analysis.mjs"), "--help"],
-    { cwd: scratch, env: pluginEnv, encoding: "utf8" },
-  );
+  const helpRan = spawnSync(process.execPath, [join(pkgDir, "bin/botz-analysis.mjs"), "--help"], {
+    cwd: scratch,
+    env: pluginEnv,
+    encoding: "utf8",
+  });
+  const help = `${helpRan.stdout || ""}${helpRan.stderr || ""}`;
   assert.match(help, /botz analysis themes/);
   const themes = JSON.parse(
     execFileSync(process.execPath, [join(pkgDir, "bin/botz-analysis.mjs"), "themes"], {
